@@ -23,7 +23,9 @@ class BeliefFilter:
         states = list(self.posterior)
         kernel = self.transition.matrix(states, elapsed_s)
         prediction = np.asarray(list(self.posterior.values())) @ kernel
-        return dict(zip(states, prediction.tolist(), strict=True))
+        if prediction.shape != (len(states),):
+            raise ValueError("transition state count mismatch")
+        return dict(zip(states, prediction.tolist()))
 
     def advance(self, elapsed_s: float) -> None:
         self.posterior = self.arrival(elapsed_s)

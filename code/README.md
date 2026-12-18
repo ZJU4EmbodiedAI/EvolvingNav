@@ -14,7 +14,32 @@
 | `scripts/` | Dataset packing, belief/transition training and calibration |
 | `tests/` | Unit tests |
 
-## Environment
+## Benchmark evaluation
+
+Run from `code/` on Linux. Install PyYAML in the launcher environment and FFmpeg with libx264. Set `paths.habitat_python` to a Python 3.9 environment with Habitat-Sim 0.2.4, Bullet and EGL. Set `paths.gs_python` to a separate Python 3.12 environment with [Habitat-GS](https://github.com/zju3dv/habitat-gs/tree/83878813a9ceab815879150d4457ed9ccd0e218d) for PointNav and SAGE. Apply `git apply /path/to/EvolvingNav/code/scripts/habitat-gs.patch` in that checkout before building the Gaussian renderer. Install `numpy==1.26.4 numpy-quaternion Pillow` in both environments.
+
+Set the paths in `configs/default.yaml`. Use the scene and episode IDs in `configs/batch.json`. Each mesh or Gaussian scene needs the matching `.navmesh` next to it.
+
+| Benchmark | Relative to `paths.data` | Relative to `paths.scenes` |
+| --- | --- | --- |
+| EvoWorld | Seeded scenarios from `configs/supports.json` | `hssd/` with complete and uncluttered scenes, object templates, stages and both dataset registries |
+| FindingDory | `dory/episodes.json.gz`, `dory/viewpoints.npy` | `hssd/` |
+| GOAT | `goat/content/<scene>.json.gz` from val_seen | `hm3d/<index>-<scene>/<scene>.glb` |
+| R2R-VLNCE | `r2r/val_unseen.json.gz` from v1-3 preprocessed | `mp3d/<scene>/<scene>.glb` |
+| HM3D-OVON | `ovon/<scene>.json.gz` from val_seen/content | `hm3d/<index>-<scene>/<scene>.glb` |
+| PointNav | `pointnav/pointnav.json.gz` for scene56 | `habitat_gs/val/<scene>/<scene>.gs.ply` |
+| SAGE | `sage/sage.json` with scenes and trajectory samples | `interior_gs/train/<scene>/<scene>.gs.ply` |
+
+Configure `model.base_url`, `model.model_name` and `model.api_key` or export `ENAV_BASE_URL`, `ENAV_MODEL_NAME` and `ENAV_API_KEY`. The endpoint must accept multimodal Chat Completions with inline PNG images and return JSON in the assistant message. The client appends `/chat/completions` to the base URL. PointNav uses the relative goal sensor locally.
+
+```bash
+python scripts/evaluate.py --prepare
+python scripts/evaluate.py --benchmark all --episodes 15 --jobs 2 --output runs/evaluation --check
+```
+
+Preparation checks the selected data and builds missing HSSD navigation meshes under `paths.data/navmeshes`. Use `--benchmark` with a key from the batch file to run a single suite. Use `--cases` with the same JSON structure for other tasks. Use `--check` for the full fixed batch. Reuse the output directory to resume or select a new directory for a fresh run. Each episode saves observations, actions, scores and a video. `summary.json` averages GOAT subgoal success rates across complete episodes.
+
+## Training environment
 
 Use Python 3.11 with Habitat-Sim 0.3.3 installed.
 

@@ -23,6 +23,8 @@ def visible_fraction_from_masks(actual: np.ndarray, target_only: np.ndarray, sem
 
 
 class HabitatInspectionBackend:
+    upright = False
+
     def __init__(
         self, hssd_root: Path, scene_id: str, navmesh: Path,
         public_viewpoints: dict[int, dict], *, gpu: int = 0,
@@ -96,7 +98,7 @@ class HabitatInspectionBackend:
     def observe(self, position, rotation) -> dict:
         if self.truth is None:
             raise RuntimeError("prepare an episode before inspection")
-        set_agent(self.real.get_agent(0), position, rotation)
+        set_agent(self.real.get_agent(0), position, rotation, upright=self.upright)
         observations = self.real.get_sensor_observations()
         self.last_observation = {
             "rgb": np.asarray(observations["rgb"]),
@@ -105,7 +107,7 @@ class HabitatInspectionBackend:
         actual = np.asarray(observations["semantic"])
         self.last_semantic = actual
         actual_pixels = int(np.count_nonzero(actual == self.semantic_id))
-        set_agent(self.target_only.get_agent(0), position, rotation)
+        set_agent(self.target_only.get_agent(0), position, rotation, upright=self.upright)
         projection = np.asarray(self.target_only.get_sensor_observations()["semantic"])
         projected_pixels = int(np.count_nonzero(projection == self.semantic_id))
         visible_fraction = min(1.0, actual_pixels / projected_pixels) if projected_pixels else 0.0

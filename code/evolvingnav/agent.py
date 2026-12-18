@@ -164,12 +164,12 @@ class Agent:
                     if self.memory is not None else [],
                 "observation": getattr(self.world, "public_observation", {}),
                 "belief": self.filter.posterior,
-                "utilities": dict(zip(labels, [utility for utility, _ in scored], strict=True)),
+                "utilities": {label: pair[0] for label, pair in zip(labels, scored)},
                 "elapsed_s": result.elapsed_s, "path_m": result.path_m,
             })
-            for utility, action in scored:
+            for _, action in scored:
                 label = f"NAVIGATE_TO({action})" if isinstance(action, int) else action
-                if label == chosen and utility >= preferred[0] - 1e-9:
+                if label == chosen:
                     return action
         return preferred[1]
 

@@ -1,0 +1,8 @@
+/.local/
+/ICLR.pdf
+/runs/
+__pycache__/
+.pytest_cache/
+/code/runs/
+/code/data/
+/code/scenes/

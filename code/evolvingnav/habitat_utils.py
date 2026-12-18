@@ -53,11 +53,25 @@ def make_simulator(
     return simulator
 
 
-def set_agent(agent: Any, position: list[float], xyzw: list[float]) -> None:
+def set_agent(agent: Any, position: list[float], xyzw: list[float], *, upright=False) -> None:
     state = habitat_sim.AgentState()
     state.position = np.asarray(position, dtype=np.float32)
-    state.rotation = np.asarray(xyzw, dtype=np.float32)
+    if not upright:
+        state.rotation = np.asarray(xyzw, dtype=np.float32)
+        agent.set_state(state)
+        return
+    import quaternion
+    from evolvingnav.coverage import camera_forward
+
+    x, y, z = camera_forward(xyzw)
+    yaw = math.atan2(-x, -z)
+    pitch = math.atan2(y, math.hypot(x, z))
+    state.rotation = quaternion.from_rotation_vector([0, yaw, 0])
     agent.set_state(state)
+    state = agent.get_state()
+    for sensor in state.sensor_states.values():
+        sensor.rotation = state.rotation * quaternion.from_rotation_vector([pitch, 0, 0])
+    agent.set_state(state, reset_sensors=False, infer_sensor_states=False)
 
 
 def path_distance(pathfinder: Any, start: list[float], goal: list[float]) -> float:
